@@ -1,0 +1,6 @@
+Solitário do Bebé v18 - pacote PWA
+
+Inclui manifest, ícones e service worker para instalação no Chrome e funcionamento offline.
+IMPORTANTE: para instalar como aplicação e ativar o funcionamento offline, o jogo tem de estar publicado num endereço HTTPS. Abrir o index.html diretamente não permite instalar a PWA.
+
+No Android/Chrome: abrir o endereço HTTPS, menu ⋮ e escolher “Instalar app” ou “Adicionar ao ecrã inicial”.
