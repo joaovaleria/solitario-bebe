@@ -70,6 +70,11 @@ footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
 #introOverlay h2{font-size:clamp(25px,4vw,34px)}
 #menu{background:#ffffff22;color:#fff;border:1px solid #ffffff55}
 @media (orientation:landscape) and (min-width:700px){.column .card{position:absolute}.tableau{align-items:start}}
+#introOverlay{background:radial-gradient(circle at 50% 20%,#2d8061 0%,#105239 55%,#082d20 100%);z-index:30}
+#introOverlay .dialog{background:#fffdf7;color:#17212b;border:2px solid #f4d36a;box-shadow:0 18px 60px #0005}
+#introOverlay p{font-size:17px}
+#introPhoto{width:min(100%,360px);height:210px;object-fit:cover;border-radius:16px;margin:6px auto 12px;display:block;border:4px solid #f4d36a}
+#introOverlay h2{font-size:clamp(25px,4vw,34px)}
 </style>
 </head>
 <body>
@@ -110,7 +115,7 @@ function render(){
  document.querySelectorAll('.card').forEach(el=>{
    if(selected&&selected.source===el.dataset.source&&(selected.source.startsWith('column')?+el.dataset.index>=selected.index:selected.index===+el.dataset.index))el.classList.add('selected');
    el.addEventListener('click',e=>{e.stopPropagation();clickCard(el.dataset.source,+el.dataset.index)});
-   el.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();moveCardToFoundationByDoubleClick(el.dataset.source,+el.dataset.index)});
+   el.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();doubleClickCard(el.dataset.source,+el.dataset.index)});
  });
  document.querySelectorAll('.column').forEach(el=>el.addEventListener('click',()=>moveToColumn(+el.dataset.column)));
  document.querySelectorAll('[data-foundation]').forEach(el=>el.addEventListener('click',()=>moveToFoundation(+el.dataset.foundation)));
@@ -140,6 +145,24 @@ function moveToColumn(i){if(!selected)return;let src=getPile(selected.source), c
 function moveToFoundation(i){if(!selected)return;let src=getPile(selected.source),c=src[selected.index];if(!c||selected.index!==src.length-1)return;let f=foundations[i],top=f.at(-1);if((!top&&c.rank===1)||(top&&top.suit===c.suit&&c.rank===top.rank+1)){save();f.push(src.pop());if(selected.source.startsWith('column'))flipTop(+selected.source.slice(6));moves++;selected=null;render()}}
 function moveToFoundationAuto(source,index){let c=getPile(source)[index];if(!c||index!==getPile(source).length-1)return false;let i=foundations.findIndex(f=>{let t=f.at(-1);return (!t&&c.rank===1)||(t&&t.suit===c.suit&&c.rank===t.rank+1)});if(i<0)return false;selected={source,index};moveToFoundation(i);return true}
 function flipTop(i){let c=columns[i].at(-1);while(c&&!c.face){c.face=true;if(c.rank===1){let fi=suits.indexOf(c.suit);foundations[fi].push(columns[i].pop());moves++;c=columns[i].at(-1);continue}break}}
+function doubleClickCard(source,index){
+ if(source==='stock'||source.startsWith('foundation'))return;
+ const pile=getPile(source);if(!pile||index<0||index>=pile.length)return;
+ const card=pile[index];
+ // Duplo clique num Rei: move-o (ou a sequência abaixo dele) para uma coluna vazia.
+ if(card&&card.face&&card.rank===13){
+   const dest=columns.findIndex((col,i)=>col.length===0&&!(source==='column'+i));
+   if(dest>=0){
+     const cards=source==='waste'?[card]:pile.slice(index);
+     if(cards.every(c=>c.face)&&cards[0].rank===13){
+       save();pile.splice(index);columns[dest].push(...cards);
+       if(source.startsWith('column'))flipTop(+source.slice(6));
+       moves++;selected=null;render();return;
+     }
+   }
+ }
+ moveCardToFoundationByDoubleClick(source,index);
+}
 function moveCardToFoundationByDoubleClick(source,index){if(source==='stock'||source.startsWith('foundation'))return;let pile=getPile(source);if(!pile||index!==pile.length-1)return;let c=pile[index];if(!c||!c.face)return;let fi=foundations.findIndex(f=>{let t=f.at(-1);return (!t&&c.rank===1)||(t&&t.suit===c.suit&&c.rank===t.rank+1)});if(fi<0)return;save();foundations[fi].push(pile.pop());if(source.startsWith('column'))flipTop(+source.slice(6));moves++;selected=null;render()}
 document.getElementById('new').onclick=()=>{if(!started)startGame();else newGame()};document.getElementById('menu').onclick=showIntro;document.getElementById('startGame').onclick=startGame;document.getElementById('undo').onclick=restore;
 function hint(){
