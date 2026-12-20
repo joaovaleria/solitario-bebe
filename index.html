@@ -37,19 +37,20 @@ main{max-width:1100px;margin:auto;padding:8px 12px 24px}
 .column{position:relative;min-height:660px;display:block;overflow:visible}
 .column .card{position:absolute;left:0;right:0}
 .placeholder{color:#ffffff75;display:grid;place-items:center;height:100%;font-size:24px}
-.selected{outline:3px solid #f4d36a;outline-offset:1px}
+.selected{outline:3px solid #f4d36a;outline-offset:1px;z-index:30!important}
+.card.selected{box-shadow:0 0 0 3px #f4d36a,0 3px 10px #0005}
 footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
 @media(max-width:600px){header{padding:10px}main{padding:4px 7px}.card{padding:3px}.pile{min-height:58px}.column{min-height:440px}}
 /* Otimização para tablets na horizontal */
 @media (orientation: landscape) and (min-width: 700px) {
-  body { min-height:100dvh; overflow-x:hidden; }
-  header { padding:10px 18px; gap:10px; }
+  body { min-height:100dvh; height:100dvh; overflow:hidden; }
+  header { padding:6px 12px; gap:7px; flex-wrap:nowrap; }
   h1 { font-size:clamp(21px,2.4vw,30px); }
-  main { max-width:none; width:100%; padding:8px 18px 18px; }
+  main { max-width:none; width:100%; padding:4px 12px 4px; }
   .top, .tableau { grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(8px,1vw,14px); }
-  .top { margin-bottom:16px; }
-  .pile, .card { height:clamp(108px,17vh,148px); min-height:clamp(108px,17vh,148px); }
-  .column { min-height:calc(100dvh - 190px); }
+  .top { margin-bottom:8px; }
+  .pile, .card { height:clamp(76px,14vh,112px); min-height:clamp(76px,14vh,112px); }
+  .column { min-height:calc(100dvh - 145px); }
   .card { border-radius:11px; padding:7px; }
   .card .rank { font-size:clamp(18px,2vw,27px); }
   .card .suit { font-size:clamp(20px,2.2vw,30px); }
@@ -97,8 +98,12 @@ function render(){
  const we=document.getElementById('waste');we.innerHTML='';if(waste.length){const start=Math.max(0,waste.length-drawCount);for(let i=start;i<waste.length;i++){const wrap=document.createElement('div');wrap.innerHTML=cardHTML(waste[i],i,'waste');const card=wrap.firstChild;card.style.position='absolute';card.style.left=((i-start)*18)+'px';card.style.top='0';card.style.zIndex=String(i-start+1);card.style.pointerEvents=i===waste.length-1?'auto':'none';we.appendChild(card)}}else{we.innerHTML='<div class="placeholder">—</div>';}
  document.querySelectorAll('[data-foundation]').forEach((el,i)=>{let c=foundations[i].at(-1);el.innerHTML=c?cardHTML(c,foundations[i].length-1,'foundation'+i):'<div class="placeholder">A</div>'});
  const tb=document.getElementById('tableau');tb.innerHTML='';
- columns.forEach((col,i)=>{let div=document.createElement('div');div.className='column';div.dataset.column=i;if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';let top=0;col.forEach((c,j)=>{let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);let card=wrap.firstChild;card.style.top=top+'px';if(selected&&selected.source==='column'+i&&selected.index===j)card.classList.add('selected');div.appendChild(card);top+=(c.face?36:75)});tb.appendChild(div)});
- document.querySelectorAll('.card').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();clickCard(el.dataset.source,+el.dataset.index)}));
+ columns.forEach((col,i)=>{let div=document.createElement('div');div.className='column';div.dataset.column=i;if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';let top=0;col.forEach((c,j)=>{let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);let card=wrap.firstChild;card.style.top=top+'px';if(selected&&selected.source==='column'+i&&selected.index===j)card.classList.add('selected');div.appendChild(card);top+=(c.face?24:48)});tb.appendChild(div)});
+ document.querySelectorAll('.card').forEach(el=>{
+   if(selected&&selected.source===el.dataset.source&&selected.index===+el.dataset.index)el.classList.add('selected');
+   el.addEventListener('click',e=>{e.stopPropagation();clickCard(el.dataset.source,+el.dataset.index)});
+   el.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();moveCardToFoundationByDoubleClick(el.dataset.source,+el.dataset.index)});
+ });
  document.querySelectorAll('.column').forEach(el=>el.addEventListener('click',()=>moveToColumn(+el.dataset.column)));
  document.querySelectorAll('[data-foundation]').forEach(el=>el.addEventListener('click',()=>moveToFoundation(+el.dataset.foundation)));
  st.onclick=drawStock;
@@ -126,7 +131,8 @@ function validColumn(card,dest){let top=dest.at(-1);return !top?card.rank===13:t
 function moveToColumn(i){if(!selected)return;let src=getPile(selected.source), cards=src.slice(selected.index);if(!cards.length||!cards[0].face||!validColumn(cards[0],columns[i]))return;save();src.splice(selected.index);columns[i].push(...cards);if(selected.source.startsWith('column'))flipTop(+selected.source.slice(6));moves++;selected=null;render()}
 function moveToFoundation(i){if(!selected)return;let src=getPile(selected.source),c=src[selected.index];if(!c||selected.index!==src.length-1)return;let f=foundations[i],top=f.at(-1);if((!top&&c.rank===1)||(top&&top.suit===c.suit&&c.rank===top.rank+1)){save();f.push(src.pop());if(selected.source.startsWith('column'))flipTop(+selected.source.slice(6));moves++;selected=null;render()}}
 function moveToFoundationAuto(source,index){let c=getPile(source)[index];if(!c||index!==getPile(source).length-1)return false;let i=foundations.findIndex(f=>{let t=f.at(-1);return (!t&&c.rank===1)||(t&&t.suit===c.suit&&c.rank===t.rank+1)});if(i<0)return false;selected={source,index};moveToFoundation(i);return true}
-function flipTop(i){let c=columns[i].at(-1);if(c&&!c.face)c.face=true}
+function flipTop(i){let c=columns[i].at(-1);if(c&&!c.face){c.face=true;if(c.rank===1){let fi=suits.indexOf(c.suit);foundations[fi].push(columns[i].pop());moves++}}}
+function moveCardToFoundationByDoubleClick(source,index){if(source==='stock'||source.startsWith('foundation'))return;let pile=getPile(source);if(!pile||index!==pile.length-1)return;let c=pile[index];if(!c||!c.face)return;let fi=foundations.findIndex(f=>{let t=f.at(-1);return (!t&&c.rank===1)||(t&&t.suit===c.suit&&c.rank===t.rank+1)});if(fi<0)return;save();foundations[fi].push(pile.pop());if(source.startsWith('column'))flipTop(+source.slice(6));moves++;selected=null;render()}
 document.getElementById('new').onclick=newGame;document.getElementById('undo').onclick=restore;
 function hint(){
  selected=null;
