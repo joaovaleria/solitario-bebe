@@ -43,14 +43,14 @@ footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
 @media(max-width:600px){header{padding:10px}main{padding:4px 7px}.card{padding:3px}.pile{min-height:58px}.column{min-height:440px}}
 /* Otimização para tablets na horizontal */
 @media (orientation: landscape) and (min-width: 700px) {
-  body { min-height:100dvh; height:100dvh; overflow:hidden; }
-  header { padding:6px 12px; gap:7px; flex-wrap:nowrap; }
+  body { min-height:100dvh; height:auto; overflow-x:hidden; overflow-y:auto; }
+  header { padding:6px 12px; gap:7px; flex-wrap:wrap; position:sticky; top:0; z-index:12; background:linear-gradient(135deg,var(--felt),var(--felt2)); }
   h1 { font-size:clamp(21px,2.4vw,30px); }
   main { max-width:none; width:100%; padding:4px 12px 4px; }
   .top, .tableau { grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(8px,1vw,14px); }
   .top { margin-bottom:8px; }
   .pile, .card { height:clamp(76px,14vh,112px); min-height:clamp(76px,14vh,112px); }
-  .column { min-height:calc(100dvh - 145px); }
+  .column { min-height:calc(100dvh - 145px); height:auto; }
   .card { border-radius:11px; padding:7px; }
   .card .rank { font-size:clamp(18px,2vw,27px); }
   .card .suit { font-size:clamp(20px,2.2vw,30px); }
@@ -63,12 +63,17 @@ footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
   main { padding-top:4px; }
   .top { margin-bottom:10px; }
   .pile, .card { height:clamp(92px,19vh,124px); min-height:clamp(92px,19vh,124px); }
-  .column { min-height:calc(100dvh - 155px); }
+  .column { min-height:calc(100dvh - 155px); height:auto; }
 }
+#introOverlay .dialog{max-width:520px;padding:22px}
+#introPhoto{width:min(100%,360px);height:210px;object-fit:cover;border-radius:16px;margin:6px auto 12px;display:block;border:4px solid #f4d36a}
+#introOverlay h2{font-size:clamp(25px,4vw,34px)}
+#menu{background:#ffffff22;color:#fff;border:1px solid #ffffff55}
+@media (orientation:landscape) and (min-width:700px){.column .card{position:absolute}.tableau{align-items:start}}
 </style>
 </head>
 <body>
-<header><h1>♠ Solitário do Bebé</h1><div><span class="modebar"><button id="draw1" class="active">Draw 1</button><button id="draw3">Draw 3</button></span> <button id="new">Novo jogo</button> <button id="undo">Desfazer</button> <button id="hint">Dica</button></div><div id="status">Movimentos: 0</div></header>
+<header><h1>♠ Solitário do Bebé</h1><div><span class="modebar"><button id="draw1" class="active">Draw 1</button><button id="draw3">Draw 3</button></span> <button id="new">Novo jogo</button> <button id="menu">Menu ❤️</button> <button id="undo">Desfazer</button> <button id="hint">Dica</button></div><div id="status">Movimentos: 0</div></header>
 <main>
 <button id="autoFinish">✨ Finalizar automaticamente</button>
 <section class="top">
@@ -78,11 +83,14 @@ footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
 </section>
 <section class="tableau" id="tableau"></section>
 </main>
+<div class="overlay" id="introOverlay" style="display:flex"><div class="dialog"><h2>Bem-vinda, Mamã ❤️</h2><img id="introPhoto" src="assets/foto-01.webp" alt="Uma fotografia especial da família"><p>Um solitário feito com muito amor, para ti.</p><button id="startGame">Vamos jogar!</button></div></div>
 <div class="overlay" id="winOverlay"><div class="dialog"><div class="celebrate">🎉 ✨ 🎊</div><h2>Parabéns!</h2><p>Conseguiste completar o Solitário do Bebé! ❤️</p><button id="playAgain">Novo jogo</button></div></div>
 <footer>Klondike · Draw 1 ou Draw 3 · 52 fotografias no verso das cartas · Clique numa carta e depois no destino</footer>
 <script>
 const suits=['♠','♥','♦','♣'], names=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let stock=[],waste=[],foundations=[[],[],[],[]],columns=Array.from({length:7},()=>[]),moves=0,history=[],selected=null,drawCount=1,finishing=false,wonShown=false;
+let stock=[],waste=[],foundations=[[],[],[],[]],columns=Array.from({length:7},()=>[]),moves=0,history=[],selected=null,drawCount=1,finishing=false,wonShown=false,started=false;
+function showIntro(){document.getElementById('introPhoto').src=`assets/foto-${String(1+Math.floor(Math.random()*52)).padStart(2,'0')}.webp`;document.getElementById('introOverlay').style.display='flex'}
+function startGame(){started=true;document.getElementById('introOverlay').style.display='none';newGame()}
 const red=s=>s==='♥'||s==='♦';
 function deck(){return suits.flatMap((s,si)=>names.map((r,ri)=>({suit:s,rank:ri+1,label:r,id:si*13+ri,face:false})))}
 function save(){history.push(JSON.stringify({stock,waste,foundations,columns,moves}));if(history.length>60)history.shift()}
@@ -98,9 +106,9 @@ function render(){
  const we=document.getElementById('waste');we.innerHTML='';if(waste.length){const start=Math.max(0,waste.length-drawCount);for(let i=start;i<waste.length;i++){const wrap=document.createElement('div');wrap.innerHTML=cardHTML(waste[i],i,'waste');const card=wrap.firstChild;card.style.position='absolute';card.style.left=((i-start)*18)+'px';card.style.top='0';card.style.zIndex=String(i-start+1);card.style.pointerEvents=i===waste.length-1?'auto':'none';we.appendChild(card)}}else{we.innerHTML='<div class="placeholder">—</div>';}
  document.querySelectorAll('[data-foundation]').forEach((el,i)=>{let c=foundations[i].at(-1);el.innerHTML=c?cardHTML(c,foundations[i].length-1,'foundation'+i):'<div class="placeholder">A</div>'});
  const tb=document.getElementById('tableau');tb.innerHTML='';
- columns.forEach((col,i)=>{let div=document.createElement('div');div.className='column';div.dataset.column=i;if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';let top=0;col.forEach((c,j)=>{let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);let card=wrap.firstChild;card.style.top=top+'px';if(selected&&selected.source==='column'+i&&selected.index===j)card.classList.add('selected');div.appendChild(card);top+=(c.face?24:48)});tb.appendChild(div)});
+ columns.forEach((col,i)=>{let div=document.createElement('div');div.className='column';div.dataset.column=i;if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';let top=0;col.forEach((c,j)=>{let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);let card=wrap.firstChild;card.style.top=top+'px';if(selected&&selected.source==='column'+i&&j>=selected.index)card.classList.add('selected');div.appendChild(card);top+=(c.face?24:48)});let cardHeight=div.querySelector('.card')?.offsetHeight||100;div.style.height=Math.max(window.innerHeight-170,top+cardHeight)+'px';tb.appendChild(div)});
  document.querySelectorAll('.card').forEach(el=>{
-   if(selected&&selected.source===el.dataset.source&&selected.index===+el.dataset.index)el.classList.add('selected');
+   if(selected&&selected.source===el.dataset.source&&(selected.source.startsWith('column')?+el.dataset.index>=selected.index:selected.index===+el.dataset.index))el.classList.add('selected');
    el.addEventListener('click',e=>{e.stopPropagation();clickCard(el.dataset.source,+el.dataset.index)});
    el.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();moveCardToFoundationByDoubleClick(el.dataset.source,+el.dataset.index)});
  });
@@ -131,9 +139,9 @@ function validColumn(card,dest){let top=dest.at(-1);return !top?card.rank===13:t
 function moveToColumn(i){if(!selected)return;let src=getPile(selected.source), cards=src.slice(selected.index);if(!cards.length||!cards[0].face||!validColumn(cards[0],columns[i]))return;save();src.splice(selected.index);columns[i].push(...cards);if(selected.source.startsWith('column'))flipTop(+selected.source.slice(6));moves++;selected=null;render()}
 function moveToFoundation(i){if(!selected)return;let src=getPile(selected.source),c=src[selected.index];if(!c||selected.index!==src.length-1)return;let f=foundations[i],top=f.at(-1);if((!top&&c.rank===1)||(top&&top.suit===c.suit&&c.rank===top.rank+1)){save();f.push(src.pop());if(selected.source.startsWith('column'))flipTop(+selected.source.slice(6));moves++;selected=null;render()}}
 function moveToFoundationAuto(source,index){let c=getPile(source)[index];if(!c||index!==getPile(source).length-1)return false;let i=foundations.findIndex(f=>{let t=f.at(-1);return (!t&&c.rank===1)||(t&&t.suit===c.suit&&c.rank===t.rank+1)});if(i<0)return false;selected={source,index};moveToFoundation(i);return true}
-function flipTop(i){let c=columns[i].at(-1);if(c&&!c.face){c.face=true;if(c.rank===1){let fi=suits.indexOf(c.suit);foundations[fi].push(columns[i].pop());moves++}}}
+function flipTop(i){let c=columns[i].at(-1);while(c&&!c.face){c.face=true;if(c.rank===1){let fi=suits.indexOf(c.suit);foundations[fi].push(columns[i].pop());moves++;c=columns[i].at(-1);continue}break}}
 function moveCardToFoundationByDoubleClick(source,index){if(source==='stock'||source.startsWith('foundation'))return;let pile=getPile(source);if(!pile||index!==pile.length-1)return;let c=pile[index];if(!c||!c.face)return;let fi=foundations.findIndex(f=>{let t=f.at(-1);return (!t&&c.rank===1)||(t&&t.suit===c.suit&&c.rank===t.rank+1)});if(fi<0)return;save();foundations[fi].push(pile.pop());if(source.startsWith('column'))flipTop(+source.slice(6));moves++;selected=null;render()}
-document.getElementById('new').onclick=newGame;document.getElementById('undo').onclick=restore;
+document.getElementById('new').onclick=()=>{if(!started)startGame();else newGame()};document.getElementById('menu').onclick=showIntro;document.getElementById('startGame').onclick=startGame;document.getElementById('undo').onclick=restore;
 function hint(){
  selected=null;
  // Find a legal move from waste or exposed tableau cards to foundations/tableau.
@@ -158,7 +166,7 @@ document.getElementById('draw1').onclick=()=>setDrawMode(1);document.getElementB
 document.getElementById('playAgain').onclick=()=>{document.getElementById('winOverlay').style.display='none';newGame()};
 document.getElementById('autoFinish').onclick=autoFinish;
 function autoFinish(){if(finishing||stock.length||!columns.every(col=>col.every(c=>c.face)))return;finishing=true;document.getElementById('autoFinish').style.display='none';let remaining=[...waste,...columns.flat()];waste=[];columns=Array.from({length:7},()=>[]);remaining.sort((a,b)=>a.suit.localeCompare(b.suit)||a.rank-b.rank);let queue=remaining.slice();function step(){if(!queue.length){finishing=false;render();return}let c=queue.shift();let fi=suits.indexOf(c.suit);foundations[fi].push(c);moves++;render();setTimeout(step,110)}step()}
-newGame();
+newGame();showIntro();
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err))); }
 </script>
 </body></html>
