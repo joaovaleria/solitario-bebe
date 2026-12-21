@@ -106,7 +106,28 @@ function render(){
  const we=document.getElementById('waste');we.innerHTML='';if(waste.length){const start=Math.max(0,waste.length-drawCount);for(let i=start;i<waste.length;i++){const wrap=document.createElement('div');wrap.innerHTML=cardHTML(waste[i],i,'waste');const card=wrap.firstChild;card.style.position='absolute';card.style.left=((i-start)*18)+'px';card.style.top='0';card.style.zIndex=String(i-start+1);card.style.pointerEvents=i===waste.length-1?'auto':'none';we.appendChild(card)}}else{we.innerHTML='<div class="placeholder">—</div>';}
  document.querySelectorAll('[data-foundation]').forEach((el,i)=>{let c=foundations[i].at(-1);el.innerHTML=c?cardHTML(c,foundations[i].length-1,'foundation'+i):'<div class="placeholder">A</div>'});
  const tb=document.getElementById('tableau');tb.innerHTML='';
- columns.forEach((col,i)=>{let div=document.createElement('div');div.className='column';div.dataset.column=i;if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';let top=0;col.forEach((c,j)=>{let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);let card=wrap.firstChild;card.style.top=top+'px';if(selected&&selected.source==='column'+i&&j>=selected.index)card.classList.add('selected');div.appendChild(card);top+=(c.face?24:48)});let cardHeight=div.querySelector('.card')?.offsetHeight||100;div.style.height=Math.max(window.innerHeight-170,top+cardHeight)+'px';tb.appendChild(div)});
+ columns.forEach((col,i)=>{
+ let div=document.createElement('div');div.className='column';div.dataset.column=i;
+ if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';
+ const cardHeight=div.querySelector('.card')?.offsetHeight||document.querySelector('.card')?.offsetHeight||120;
+ const available=Math.max(280,window.innerHeight-180);
+ let faceStep=24,backStep=48;
+ const stackHeight=()=>col.reduce((sum,c)=>sum+(c.face?faceStep:backStep),0)+cardHeight;
+ while(stackHeight()>available&&(faceStep>12||backStep>20)){
+   faceStep=Math.max(12,faceStep-2);
+   backStep=Math.max(20,backStep-4);
+ }
+ let top=0;
+ col.forEach((c,j)=>{
+   let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);
+   let card=wrap.firstChild;card.style.top=top+'px';
+   if(selected&&selected.source==='column'+i&&j>=selected.index)card.classList.add('selected');
+   div.appendChild(card);top+=(c.face?faceStep:backStep);
+ });
+ div.style.height=Math.max(available,top+cardHeight)+'px';
+ div.dataset.spacing=(faceStep===24&&backStep===48)?'normal':'compact';
+ tb.appendChild(div);
+});
  document.querySelectorAll('.card').forEach(el=>{
    if(selected&&selected.source===el.dataset.source&&(selected.source.startsWith('column')?+el.dataset.index>=selected.index:selected.index===+el.dataset.index))el.classList.add('selected');
    el.addEventListener('click',e=>{e.stopPropagation();clickCard(el.dataset.source,+el.dataset.index)});
