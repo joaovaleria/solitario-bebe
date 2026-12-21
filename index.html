@@ -49,7 +49,7 @@ footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
   main { max-width:none; width:100%; padding:4px 12px 4px; }
   .top, .tableau { grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(8px,1vw,14px); }
   .top { margin-bottom:8px; }
-  .pile, .card { height:clamp(76px,14vh,112px); min-height:clamp(76px,14vh,112px); }
+  .pile, .card { height:clamp(88px,12vw,138px); min-height:clamp(88px,12vw,138px); }
   .column { min-height:calc(100dvh - 145px); height:auto; }
   .card { border-radius:11px; padding:7px; }
   .card .rank { font-size:clamp(18px,2vw,27px); }
@@ -62,7 +62,7 @@ footer{padding:0 18px 20px;text-align:center;font-size:12px;opacity:.75}
   header { padding:6px 14px; }
   main { padding-top:4px; }
   .top { margin-bottom:10px; }
-  .pile, .card { height:clamp(92px,19vh,124px); min-height:clamp(92px,19vh,124px); }
+  .pile, .card { height:clamp(88px,12vw,138px); min-height:clamp(88px,12vw,138px); }
   .column { min-height:calc(100dvh - 155px); height:auto; }
 }
 #introOverlay .dialog{max-width:520px;padding:22px}
@@ -111,7 +111,34 @@ function render(){
  const we=document.getElementById('waste');we.innerHTML='';if(waste.length){const start=Math.max(0,waste.length-drawCount);for(let i=start;i<waste.length;i++){const wrap=document.createElement('div');wrap.innerHTML=cardHTML(waste[i],i,'waste');const card=wrap.firstChild;card.style.position='absolute';card.style.left=((i-start)*18)+'px';card.style.top='0';card.style.zIndex=String(i-start+1);card.style.pointerEvents=i===waste.length-1?'auto':'none';we.appendChild(card)}}else{we.innerHTML='<div class="placeholder">—</div>';}
  document.querySelectorAll('[data-foundation]').forEach((el,i)=>{let c=foundations[i].at(-1);el.innerHTML=c?cardHTML(c,foundations[i].length-1,'foundation'+i):'<div class="placeholder">A</div>'});
  const tb=document.getElementById('tableau');tb.innerHTML='';
- columns.forEach((col,i)=>{let div=document.createElement('div');div.className='column';div.dataset.column=i;if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';let top=0;col.forEach((c,j)=>{let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);let card=wrap.firstChild;card.style.top=top+'px';if(selected&&selected.source==='column'+i&&j>=selected.index)card.classList.add('selected');div.appendChild(card);top+=(c.face?24:48)});let cardHeight=div.querySelector('.card')?.offsetHeight||100;div.style.height=Math.max(window.innerHeight-170,top+cardHeight)+'px';tb.appendChild(div)});
+ columns.forEach((col,i)=>{
+   let div=document.createElement('div');div.className='column';div.dataset.column=i;
+   if(!col.length)div.innerHTML='<div class="pile placeholder">K</div>';
+   const normalCardHeight=Math.max(88,Math.min(138,window.innerWidth*.12));
+   const available=Math.max(260,window.innerHeight-(document.querySelector('header')?.offsetHeight||80)-150);
+   let faceStep=24,backStep=48;
+   let stackSteps=col.reduce((sum,c)=>sum+(c.face?faceStep:backStep),0);
+   let cardHeight=normalCardHeight;
+   if(stackSteps+cardHeight>available){
+     const ratio=Math.max(.48,(available-cardHeight)/Math.max(1,stackSteps));
+     faceStep=Math.max(13,Math.floor(faceStep*ratio));
+     backStep=Math.max(22,Math.floor(backStep*ratio));
+     stackSteps=col.reduce((sum,c)=>sum+(c.face?faceStep:backStep),0);
+   }
+   if(stackSteps+cardHeight>available){
+     cardHeight=Math.max(78,available-stackSteps);
+   }
+   div.style.setProperty('--column-card-height',cardHeight+'px');
+   let top=0;
+   col.forEach((c,j)=>{
+     let wrap=document.createElement('div');wrap.innerHTML=cardHTML(c,j,'column'+i);
+     let card=wrap.firstChild;card.style.top=top+'px';card.style.height=cardHeight+'px';
+     if(selected&&selected.source==='column'+i&&j>=selected.index)card.classList.add('selected');
+     div.appendChild(card);top+=(c.face?faceStep:backStep);
+   });
+   div.style.height=Math.max(available,top+cardHeight)+'px';
+   tb.appendChild(div);
+ });
  document.querySelectorAll('.card').forEach(el=>{
    if(selected&&selected.source===el.dataset.source&&(selected.source.startsWith('column')?+el.dataset.index>=selected.index:selected.index===+el.dataset.index))el.classList.add('selected');
    el.addEventListener('click',e=>{e.stopPropagation();clickCard(el.dataset.source,+el.dataset.index)});
@@ -190,6 +217,7 @@ document.getElementById('playAgain').onclick=()=>{document.getElementById('winOv
 document.getElementById('autoFinish').onclick=autoFinish;
 function autoFinish(){if(finishing||stock.length||!columns.every(col=>col.every(c=>c.face)))return;finishing=true;document.getElementById('autoFinish').style.display='none';let remaining=[...waste,...columns.flat()];waste=[];columns=Array.from({length:7},()=>[]);remaining.sort((a,b)=>a.suit.localeCompare(b.suit)||a.rank-b.rank);let queue=remaining.slice();function step(){if(!queue.length){finishing=false;render();return}let c=queue.shift();let fi=suits.indexOf(c.suit);foundations[fi].push(c);moves++;render();setTimeout(step,110)}step()}
 newGame();showIntro();
+window.addEventListener('resize',()=>{if(started)render()});
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err))); }
 </script>
 </body></html>
